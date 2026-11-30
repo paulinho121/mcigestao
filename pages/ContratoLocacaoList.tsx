@@ -29,8 +29,8 @@ export function ContratoLocacaoList({ onNovo, onBack }: Props) {
     const [preview, setPreview] = useState<{ dados: ContratoData; totalDiaria: number; valorTotal: number } | null>(null);
     const [assinando, setAssinando] = useState<{ id: string; numero: string } | null>(null);
 
-    const carregar = useCallback(async (termo = '') => {
-        setLoading(true);
+    const carregar = useCallback(async (termo = '', silencioso = false) => {
+        if (!silencioso) setLoading(true);
         const data = await contratoLocacaoService.listar(termo);
         setContratos(data);
         setLoading(false);
@@ -346,7 +346,11 @@ export function ContratoLocacaoList({ onNovo, onBack }: Props) {
                         return html;
                     }}
                     onClose={() => setAssinando(null)}
-                    onAssinado={() => carregar(search)}
+                    onAssinado={() => {
+                        // contrato assinado = aprovado: já mostra na lista e confirma com o banco em seguida (sem piscar)
+                        setContratos(prev => prev.map(c => c.id === assinando.id ? { ...c, status: 'aprovado' } : c));
+                        carregar(search, true);
+                    }}
                 />
             )}
         </div>
