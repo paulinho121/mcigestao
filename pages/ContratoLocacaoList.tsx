@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, FileText, Trash2, Printer, ArrowLeft, Plus, Eye, CheckCircle, XCircle, Clock, AlertCircle, PenLine, ShieldCheck } from 'lucide-react';
 import { contratoLocacaoService, ContratoLocacao } from '../services/contratoLocacaoService';
+import { supabase } from '../lib/supabase';
 import { AssinarContratoModal } from '../components/modals/AssinarContratoModal';
 import { generateContratoHtml, imprimirContratoHtml, ContratoData, ContratoPreview } from './ContratoLocacaoForm';
 
@@ -45,6 +46,34 @@ export function ContratoLocacaoList({ onNovo, onBack }: Props) {
         const t = setTimeout(() => carregar(search), 350);
         return () => clearTimeout(t);
     }, [search, carregar]);
+
+    // Atualização automática: quando outra pessoa (em outro PC) assina/aprova/cria um contrato, a lista muda sozinha.
+    // Três camadas: tempo real do Supabase (instantâneo, se habilitado), consulta a cada 15 s e ao voltar para a aba.
+    const searchRef = useRef(search);
+    searchRef.current = search;
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const atualizar = () => {
+            if (document.visibilityState === 'hidden') return;
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => { carregar(searchRef.current, true); }, 400);   // agrupa rajadas de eventos
+        };
+        const intervalo = setInterval(atualizar, 15000);
+        document.addEventListener('visibilitychange', atualizar);
+        window.addEventListener('focus', atualizar);
+        const canal = supabase
+            ? supabase.channel('contratos-locacao-lista')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'contratos_locacao' }, atualizar)
+                .subscribe()
+            : null;
+        return () => {
+            if (timer) clearTimeout(timer);
+            clearInterval(intervalo);
+            document.removeEventListener('visibilitychange', atualizar);
+            window.removeEventListener('focus', atualizar);
+            if (canal && supabase) supabase.removeChannel(canal);
+        };
+    }, [carregar]);
 
     const carregarDadosContrato = async (id: string): Promise<{ dados: ContratoData; totalDiaria: number; valorTotal: number } | null> => {
         const c = await contratoLocacaoService.buscarPorId(id);
