@@ -186,9 +186,12 @@ export const contratoLocacaoService = {
         const up = await supabase.storage.from('contratos-assinados').upload(path, pdf, { contentType: 'application/pdf', upsert: false });
         if (up.error) return { ok: false, motivo: `Não foi possível guardar o PDF (${up.error.message}). Rodou o SQL de assinatura?` };
         const { error } = await supabase.from('contratos_locacao')
-            .update({ pdf_assinado_path: path, assinado_em: new Date().toISOString(), assinado_por: assinadoPor })
+            .update({ pdf_assinado_path: path, assinado_em: new Date().toISOString(), assinado_por: assinadoPor, status: 'aprovado' })   // contrato assinado = aprovado
             .eq('id', id);
         if (error) return { ok: false, motivo: `PDF guardado, mas o contrato não foi atualizado (${error.message}).` };
+        const local = loadLocal();
+        const idx = local.findIndex(c => c.id === id);
+        if (idx !== -1) { local[idx].status = 'aprovado'; saveLocal(local); }
         return { ok: true };
     },
 
