@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Search, Save, Wrench, AlertCircle, Package as PackageIcon, FileText, Download, Printer, Mail, CheckSquare, Square, List, LayoutGrid, Tag, ImageIcon, Wand2, ClipboardList, RotateCcw, Layers } from 'lucide-react';
+import { Search, Save, Wrench, AlertCircle, Package as PackageIcon, FileText, Download, Printer, Mail, CheckSquare, Square, List, LayoutGrid, Tag, ImageIcon, Wand2, ClipboardList, RotateCcw, Layers, TrendingUp } from 'lucide-react';
 import { Product } from '../types';
 import { inventoryService } from '../services/inventoryService';
 import { backupService } from '../services/backupService';
+import { GiroNfeReport } from '../components/GiroNfeReport';
 
 interface MaintenanceProps {
 }
@@ -38,7 +39,7 @@ export const Maintenance: React.FC<MaintenanceProps> = () => {
     const [editedProducts, setEditedProducts] = useState<Map<string, ProductEdit>>(new Map());
 
     // Reporting & Tabs State
-    const [activeTab, setActiveTab] = useState<'stock' | 'report' | 'brand' | 'inventory'>('stock');
+    const [activeTab, setActiveTab] = useState<'stock' | 'report' | 'brand' | 'inventory' | 'giro'>('stock');
     const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
     const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
     const [inventorySearch, setInventorySearch] = useState('');
@@ -950,8 +951,22 @@ export const Maintenance: React.FC<MaintenanceProps> = () => {
                             <div className="absolute bottom-0 left-0 w-full h-0.5 bg-brand-600 dark:bg-brand-500 rounded-t-full" />
                         )}
                     </button>
+                    <button
+                        onClick={() => setActiveTab('giro')}
+                        className={`pb-3 px-2 flex items-center gap-2 font-medium transition-colors relative whitespace-nowrap ${activeTab === 'giro'
+                            ? 'text-brand-600 dark:text-brand-400'
+                            : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                            }`}
+                    >
+                        <TrendingUp className="w-5 h-5" />
+                        Giro por NF-e
+                        {activeTab === 'giro' && (
+                            <div className="absolute bottom-0 left-0 w-full h-0.5 bg-brand-600 dark:bg-brand-500 rounded-t-full" />
+                        )}
+                    </button>
                 </div>
 
+                {activeTab === 'giro' ? <GiroNfeReport /> : (<>
                 {/* Success/Error Messages */}
                 {success && (
                     <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-green-700 dark:text-green-400 flex items-center transition-colors">
@@ -1710,6 +1725,7 @@ export const Maintenance: React.FC<MaintenanceProps> = () => {
                         </ul>
                     </div>
                 )}
+                </>)}
             </div>
         </div>
     );
